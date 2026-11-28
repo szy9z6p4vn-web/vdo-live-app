@@ -2,42 +2,175 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-512.png" />
   <title>VDO Live Inviato</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
-    #setup { padding: 20px; display: flex; flex-direction: column; gap: 12px; justify-content: flex-start; overflow-y: auto; height: 100%; max-width: 500px; margin: 0 auto; width: 100%; }
-    h1 { font-size: 1.3rem; margin-top: 4px; }
-    .sub { color: #94a3b8; font-size: 0.85rem; margin-bottom: 4px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-    label { font-size: 0.8rem; color: #94a3b8; display: block; margin-bottom: 4px; font-weight: 600; }
-    input, select, button { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 0.95rem; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      background: #0f172a;
+      color: #f8fafc;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Schermata iniziale responsiva con supporto Safe Area iOS */
+    #setup {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      height: 100dvh;
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-top: calc(env(safe-area-inset-top, 16px) + 12px);
+      padding-bottom: calc(env(safe-area-inset-bottom, 20px) + 24px);
+      padding-left: calc(env(safe-area-inset-left, 16px) + 16px);
+      padding-right: calc(env(safe-area-inset-right, 16px) + 16px);
+    }
+
+    h1 { font-size: 1.35rem; line-height: 1.2; }
+    .sub { color: #94a3b8; font-size: 0.85rem; margin-top: 2px; }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    label { font-size: 0.8rem; color: #94a3b8; display: block; margin-bottom: 5px; font-weight: 600; }
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #fff;
+      font-size: 16px; /* Evita lo zoom automatico di iOS al tocco */
+    }
     .row { display: flex; gap: 10px; }
-    .row > div { flex: 1; }
-    .toggle-row { display: flex; align-items: center; justify-content: space-between; background: #0f172a; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155; font-size: 0.9rem; }
-    .toggle-row input { width: 20px; height: 20px; }
+    .row > div { flex: 1; min-width: 0; }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #0f172a;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      font-size: 0.9rem;
+    }
+    .toggle-row input { width: 22px; height: 22px; flex-shrink: 0; }
     button.primary { background: #2563eb; border: none; font-weight: 700; cursor: pointer; padding: 14px; }
     button.green { background: #16a34a; border: none; font-weight: 700; cursor: pointer; padding: 13px; }
-    button.secondary { background: #334155; border: none; font-size: 0.85rem; padding: 10px; cursor: pointer; }
-    
-    #stream-container { display: none; position: relative; width: 100%; height: 100%; background: #000; }
-    iframe { width: 100%; height: 100%; border: 0; }
-    
-    #hud { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; background: rgba(15, 23, 42, 0.92); padding: 10px 12px; border-radius: 20px; backdrop-filter: blur(8px); width: 94%; max-width: 460px; z-index: 20; }
-    .hud-btn { width: auto; flex: 1 1 auto; padding: 10px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; border: none; cursor: pointer; background: #334155; color: #fff; text-align: center; }
+    button.secondary { background: #334155; border: none; font-size: 0.88rem; padding: 11px; cursor: pointer; font-weight: 600; }
+
+    /* Contenitore Diretta: Flex verticale per evitare sovrapposizioni */
+    #stream-container {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      background: #000;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    #frame-wrapper {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    /* Barra comandi fissa in basso, separata dal video */
+    #hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #0f172a;
+      border-top: 1px solid #1e293b;
+      padding-top: 10px;
+      padding-bottom: calc(env(safe-area-inset-bottom, 10px) + 8px);
+      padding-left: calc(env(safe-area-inset-left, 10px) + 10px);
+      padding-right: calc(env(safe-area-inset-right, 10px) + 10px);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .hud-btn {
+      flex: 1;
+      min-width: 0;
+      padding: 11px 6px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      background: #1e293b;
+      color: #f8fafc;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .hud-btn.active-red { background: #dc2626; }
     .hud-btn.active-blue { background: #2563eb; }
-    .hud-btn.stop { background: #ef4444; }
+    .hud-btn.stop { background: #991b1b; }
 
-    /* Pannello Impostazioni Live sovrapposto */
-    #live-settings { display: none; position: absolute; bottom: 84px; left: 50%; transform: translateX(-50%); width: 94%; max-width: 460px; background: rgba(15, 23, 42, 0.96); border: 1px solid #475569; border-radius: 16px; padding: 16px; z-index: 30; backdrop-filter: blur(12px); flex-direction: column; gap: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.6); }
-    #live-settings h3 { font-size: 1rem; color: #f8fafc; display: flex; justify-content: space-between; align-items: center; }
-    .hint { font-size: 0.75rem; color: #94a3b8; line-height: 1.3; background: #1e293b; padding: 8px 10px; border-radius: 8px; }
+    /* Pannello Impostazioni Live adattivo */
+    #live-settings {
+      display: none;
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 460px;
+      max-height: calc(100% - 24px);
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.97);
+      border: 1px solid #475569;
+      border-radius: 16px;
+      padding: 16px;
+      z-index: 30;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+    }
+    #live-settings h3 {
+      font-size: 1rem;
+      color: #f8fafc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hint {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      line-height: 1.35;
+      background: #1e293b;
+      padding: 10px;
+      border-radius: 8px;
+    }
   </style>
 </head>
 <body>
@@ -109,45 +242,46 @@
   </div>
 
   <div id="stream-container">
-    <iframe id="vdoFrame" allow="camera *; microphone *; autoplay; fullscreen; display-capture; screen-wake-lock;"></iframe>
+    <div id="frame-wrapper">
+      <iframe id="vdoFrame" allow="camera *; microphone *; autoplay; fullscreen; display-capture; screen-wake-lock;"></iframe>
 
-    <!-- Menu a comparsa per cambiare input/output durante la diretta -->
-    <div id="live-settings">
-      <h3>
-        <span>Dispositivi & Output Live</span>
-        <button onclick="toggleSettingsPanel()" style="width:auto; padding:4px 10px; font-size:0.8rem; background:#334155; border:none;">X</button>
-      </h3>
+      <div id="live-settings">
+        <h3>
+          <span>Dispositivi & Output Live</span>
+          <button onclick="toggleSettingsPanel()" style="width:auto; padding:6px 12px; font-size:0.85rem; background:#334155; border:none;">Chiudi</button>
+        </h3>
 
-      <div>
-        <label for="liveMicSelect">Cambia Microfono (Input)</label>
-        <select id="liveMicSelect" onchange="changeLiveMic()">
-          <option value="">Caricamento dispositivi...</option>
-        </select>
-      </div>
+        <div>
+          <label for="liveMicSelect">Cambia Microfono (Input)</label>
+          <select id="liveMicSelect" onchange="changeLiveMic()">
+            <option value="">Caricamento dispositivi...</option>
+          </select>
+        </div>
 
-      <div>
-        <label for="liveCamSelect">Cambia Fotocamera / Lente</label>
-        <select id="liveCamSelect" onchange="changeLiveCam()">
-          <option value="">Caricamento fotocamere...</option>
-        </select>
-      </div>
+        <div>
+          <label for="liveCamSelect">Cambia Fotocamera / Lente</label>
+          <select id="liveCamSelect" onchange="changeLiveCam()">
+            <option value="">Caricamento fotocamere...</option>
+          </select>
+        </div>
 
-      <div class="row">
-        <button class="secondary" onclick="refreshLiveDevices()">Aggiorna Lista</button>
-        <button class="secondary" onclick="toggleVdoNativeMenu()">Menu VDO Completo</button>
-      </div>
+        <div class="row">
+          <button class="secondary" onclick="refreshLiveDevices()">Aggiorna Lista</button>
+          <button class="secondary" onclick="toggleVdoNativeMenu()">Menu VDO</button>
+        </div>
 
-      <div class="hint">
-        <strong>Cambio Uscita Audio (Cuffie / Vivavoce):</strong> Su iPhone scorri dall'angolo in alto a destra per aprire il Centro di Controllo e tocca l'icona AirPlay accanto al volume.
+        <div class="hint">
+          <strong>Uscita Audio (Cuffie / Vivavoce):</strong> Scorri dall'angolo in alto a destra dello schermo iPhone per aprire il Centro di Controllo e tocca l'icona AirPlay accanto al volume.
+        </div>
       </div>
     </div>
 
     <div id="hud">
       <button id="micBtn" class="hud-btn" onclick="toggleMic()">Mic ON</button>
       <button class="hud-btn" onclick="switchCamera()">Gira Cam</button>
-      <button id="spkBtn" class="hud-btn" onclick="toggleSpeaker()">Ritorno ON</button>
-      <button id="gearBtn" class="hud-btn active-blue" onclick="toggleSettingsPanel()">Impostazioni</button>
-      <button class="hud-btn stop" onclick="stopStream()">Chiudi</button>
+      <button id="spkBtn" class="hud-btn" onclick="toggleSpeaker()">Audio ON</button>
+      <button id="gearBtn" class="hud-btn active-blue" onclick="toggleSettingsPanel()">Opzioni</button>
+      <button class="hud-btn stop" onclick="stopStream()">Esci</button>
     </div>
   </div>
 
@@ -216,12 +350,12 @@
       document.getElementById('live-settings').style.display = 'none';
       document.getElementById('micBtn').textContent = 'Mic ON';
       document.getElementById('micBtn').classList.remove('active-red');
-      document.getElementById('spkBtn').textContent = 'Ritorno ON';
+      document.getElementById('spkBtn').textContent = 'Audio ON';
       document.getElementById('spkBtn').classList.remove('active-red');
 
       document.getElementById('vdoFrame').src = url;
       document.getElementById('setup').style.display = 'none';
-      document.getElementById('stream-container').style.display = 'block';
+      document.getElementById('stream-container').style.display = 'flex';
       
       setTimeout(refreshLiveDevices, 2500);
     }
@@ -277,7 +411,6 @@
       if (settingsOpen) refreshLiveDevices();
     }
 
-    // Cambia microfono in diretta via IFRAME API
     function changeLiveMic() {
       const label = document.getElementById('liveMicSelect').value;
       if (!label) return;
@@ -285,7 +418,6 @@
       iframe.contentWindow.postMessage({ action: 'audiodevice', value: label }, '*');
     }
 
-    // Cambia fotocamera in diretta via IFRAME API
     function changeLiveCam() {
       const label = document.getElementById('liveCamSelect').value;
       if (!label) return;
@@ -293,7 +425,6 @@
       iframe.contentWindow.postMessage({ action: 'videodevice', value: label }, '*');
     }
 
-    // Mostra/nasconde l'interfaccia nativa di VDO.Ninja (per accesso all'ingranaggio completo)
     function toggleVdoNativeMenu() {
       const iframe = document.getElementById('vdoFrame');
       iframe.contentWindow.postMessage({ action: 'showMenu', value: 'toggle' }, '*');
@@ -319,7 +450,7 @@
       speakerActive = !speakerActive;
       iframe.contentWindow.postMessage({ speaker: speakerActive }, '*');
       const btn = document.getElementById('spkBtn');
-      btn.textContent = speakerActive ? 'Ritorno ON' : 'Ritorno OFF';
+      btn.textContent = speakerActive ? 'Audio ON' : 'Audio OFF';
       btn.classList.toggle('active-red', !speakerActive);
     }
 
