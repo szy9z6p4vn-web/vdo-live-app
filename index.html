@@ -7,80 +7,114 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-512.png" />
-  <title>VDO Live Inviato</title>
+  <title>VDO Live</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     html, body {
-      background: #0f172a;
-      color: #f8fafc;
       width: 100%;
       height: 100dvh;
+      background: #0b0f19;
+      color: #f8fafc;
       overflow: hidden;
     }
 
+    /* Schermata di accesso */
     #setup {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 16px;
       height: 100dvh;
       width: 100%;
-      max-width: 540px;
+      max-width: 480px;
       margin: 0 auto;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding-top: calc(env(safe-area-inset-top, 16px) + 12px);
+      padding-top: calc(env(safe-area-inset-top, 16px) + 16px);
       padding-bottom: calc(env(safe-area-inset-bottom, 20px) + 24px);
       padding-left: calc(env(safe-area-inset-left, 16px) + 16px);
       padding-right: calc(env(safe-area-inset-right, 16px) + 16px);
     }
 
-    h1 { font-size: 1.35rem; line-height: 1.2; }
-    .sub { color: #94a3b8; font-size: 0.85rem; margin-top: 2px; }
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .sub {
+      color: #94a3b8;
+      font-size: 0.85rem;
+      margin-top: 2px;
+    }
+
     .card {
-      background: #1e293b;
-      border: 1px solid #334155;
+      background: #151c2c;
+      border: 1px solid #263147;
       border-radius: 14px;
-      padding: 14px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 12px;
       flex-shrink: 0;
     }
-    label { font-size: 0.8rem; color: #94a3b8; display: block; margin-bottom: 5px; font-weight: 600; }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #94a3b8;
+      margin-bottom: 5px;
+    }
+
     input, select, button {
       width: 100%;
       padding: 12px;
       border-radius: 10px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: #fff;
+      border: 1px solid #2e3b55;
+      background: #0b0f19;
+      color: #ffffff;
       font-size: 16px;
     }
-    .row { display: flex; gap: 10px; }
-    .row > div { flex: 1; min-width: 0; }
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: #0f172a;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      font-size: 0.9rem;
-    }
-    .toggle-row input { width: 22px; height: 22px; flex-shrink: 0; }
-    button.primary { background: #2563eb; border: none; font-weight: 700; cursor: pointer; padding: 14px; }
-    button.green { background: #16a34a; border: none; font-weight: 700; cursor: pointer; padding: 13px; }
-    button.secondary { background: #334155; border: none; font-size: 0.88rem; padding: 11px; cursor: pointer; font-weight: 600; }
 
-    /* Contenitore VDO.Ninja a schermo intero con UI nativa */
-    #stream-container {
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .row > div {
+      flex: 1;
+      min-width: 0;
+    }
+
+    button.btn-green {
+      background: #16a34a;
+      border: none;
+      font-weight: 700;
+      padding: 14px;
+      cursor: pointer;
+    }
+
+    button.btn-blue {
+      background: #2563eb;
+      border: none;
+      font-weight: 700;
+      padding: 14px;
+      cursor: pointer;
+    }
+
+    /* Schermata Live a tutto schermo (solo interfaccia nativa VDO.Ninja) */
+    #live-view {
       display: none;
       position: relative;
       width: 100%;
       height: 100dvh;
-      background: #000;
+      background: #000000;
       padding-top: env(safe-area-inset-top, 0px);
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
@@ -88,25 +122,25 @@
     iframe {
       width: 100%;
       height: 100%;
-      border: 0;
+      border: none;
       display: block;
     }
 
-    /* Piccolo tasto in alto a sinistra per tornare alla schermata iniziale */
-    #back-btn {
+    /* Unico tasto discreto in alto a sinistra per uscire dalla stanza */
+    #exit-btn {
       position: absolute;
       top: calc(env(safe-area-inset-top, 12px) + 10px);
       left: calc(env(safe-area-inset-left, 12px) + 10px);
       width: auto;
-      padding: 7px 12px;
+      padding: 7px 13px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.75);
+      background: rgba(11, 15, 25, 0.75);
       border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #f8fafc;
+      color: #ffffff;
       font-size: 0.78rem;
       font-weight: 600;
       backdrop-filter: blur(6px);
-      z-index: 50;
+      z-index: 100;
       cursor: pointer;
     }
   </style>
@@ -115,18 +149,20 @@
 
   <div id="setup">
     <div>
-      <h1>Regia Mobile Inviato</h1>
-      <p class="sub">Entra con link diretto oppure configura la stanza</p>
+      <h1>VDO Live</h1>
+      <p class="sub">Entra con link diretto o configura la stanza</p>
     </div>
 
+    <!-- Accesso rapido tramite link -->
     <div class="card">
       <div>
-        <label for="directLink">Incolla Link VDO.Ninja (es. stanza provaprova)</label>
+        <label for="directLink">Link VDO.Ninja</label>
         <input type="url" id="directLink" placeholder="https://vdo.ninja/?room=provaprova..." />
       </div>
-      <button class="green" onclick="startFromLink()">Entra con Link Diretto</button>
+      <button class="btn-green" onclick="joinWithLink()">Entra dal Link</button>
     </div>
 
+    <!-- Accesso rapido manuale -->
     <div class="card">
       <div class="row">
         <div>
@@ -134,152 +170,73 @@
           <input type="text" id="streamId" value="inviato1" />
         </div>
         <div>
-          <label for="roomName">Nome Stanza</label>
+          <label for="roomName">Stanza</label>
           <input type="text" id="roomName" value="provaprova" />
         </div>
       </div>
 
       <div>
-        <label for="micSelect">Microfono (Input Audio)</label>
-        <select id="micSelect">
-          <option value="">Predefinito iPhone / Esterno attivo</option>
-        </select>
-      </div>
-
-      <div>
-        <label for="camSelect">Fotocamera di avvio</label>
-        <select id="camSelect">
-          <option value="">Predefinita (Frontale)</option>
-          <option value="environment">Posteriore Principale</option>
-          <option value="user">Frontale (Selfie)</option>
-        </select>
-      </div>
-
-      <button class="secondary" onclick="loadDevices()">Rileva Microfoni e Lenti iPhone</button>
-
-      <div>
-        <label for="quality">Qualità Video / Banda</label>
+        <label for="quality">Qualità Video</label>
         <select id="quality">
           <option value="quality=1&videobitrate=2500">1080p Alta (2.5 Mbps)</option>
-          <option value="quality=2&videobitrate=1200" selected>720p Mobile 4G/5G (1.2 Mbps)</option>
-          <option value="quality=2&videobitrate=600">480p Segnale Debole (600 kbps)</option>
-          <option value="novideo">Solo Audio (Collegamento Radio)</option>
+          <option value="quality=2&videobitrate=1200" selected>720p Mobile (1.2 Mbps)</option>
+          <option value="quality=2&videobitrate=600">480p Bassa Banda (600 kbps)</option>
+          <option value="novideo">Solo Audio</option>
         </select>
       </div>
 
-      <div class="toggle-row">
-        <span>Audio Pro (Disattiva filtri rumore/eco)</span>
-        <input type="checkbox" id="proAudio" />
-      </div>
-
-      <div class="toggle-row">
-        <span>Silenziato all'avvio</span>
-        <input type="checkbox" id="startMuted" />
-      </div>
-
-      <button class="primary" onclick="startStream()">Avvia Collegamento Manuale</button>
+      <button class="btn-blue" onclick="joinManual()">Avvia Trasmissione</button>
     </div>
   </div>
 
-  <div id="stream-container">
-    <button id="back-btn" onclick="stopStream()">← Menu</button>
+  <div id="live-view">
+    <button id="exit-btn" onclick="leaveStream()">← Menu</button>
     <iframe id="vdoFrame" allow="camera *; microphone *; autoplay; fullscreen; display-capture; screen-wake-lock;"></iframe>
   </div>
 
   <script>
     window.addEventListener('DOMContentLoaded', () => {
-      if (localStorage.getItem('vdo_streamId')) document.getElementById('streamId').value = localStorage.getItem('vdo_streamId');
-      if (localStorage.getItem('vdo_roomName')) document.getElementById('roomName').value = localStorage.getItem('vdo_roomName');
-      if (localStorage.getItem('vdo_directLink')) document.getElementById('directLink').value = localStorage.getItem('vdo_directLink');
+      if (localStorage.getItem('vdo_link')) document.getElementById('directLink').value = localStorage.getItem('vdo_link');
+      if (localStorage.getItem('vdo_id')) document.getElementById('streamId').value = localStorage.getItem('vdo_id');
+      if (localStorage.getItem('vdo_room')) document.getElementById('roomName').value = localStorage.getItem('vdo_room');
     });
 
-    async function loadDevices() {
-      try {
-        const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-        tempStream.getTracks().forEach(t => t.stop());
-        const devices = await navigator.mediaDevices.enumerateDevices();
-
-        const micSelect = document.getElementById('micSelect');
-        const camSelect = document.getElementById('camSelect');
-
-        micSelect.innerHTML = '<option value="">Predefinito iPhone / Esterno attivo</option>';
-        camSelect.innerHTML = '<option value="">Predefinita (Frontale)</option><option value="environment">Posteriore Principale</option><option value="user">Frontale (Selfie)</option>';
-
-        let camIndex = 1;
-        let micIndex = 1;
-
-        devices.forEach(device => {
-          if (device.kind === 'audioinput') {
-            const name = device.label || `Microfono ${micIndex++}`;
-            const opt = document.createElement('option');
-            opt.value = encodeURIComponent(name);
-            opt.textContent = name;
-            micSelect.appendChild(opt);
-          }
-          if (device.kind === 'videoinput') {
-            const name = device.label || `Fotocamera ${camIndex++}`;
-            const opt = document.createElement('option');
-            opt.value = encodeURIComponent(name);
-            opt.textContent = name;
-            camSelect.appendChild(opt);
-          }
-        });
-      } catch (err) {
-        alert('Concedi prima i permessi di fotocamera e microfono in Safari.');
-      }
-    }
-
-    function openFrame(url) {
+    function launchVdo(url) {
       document.getElementById('vdoFrame').src = url;
       document.getElementById('setup').style.display = 'none';
-      document.getElementById('stream-container').style.display = 'block';
+      document.getElementById('live-view').style.display = 'block';
     }
 
-    function startFromLink() {
-      let rawLink = document.getElementById('directLink').value.trim();
-      if (!rawLink) {
-        alert('Incolla prima un link VDO.Ninja valido.');
+    function joinWithLink() {
+      let url = document.getElementById('directLink').value.trim();
+      if (!url) {
+        alert('Incolla un link VDO.Ninja.');
         return;
       }
-      if (!rawLink.startsWith('http')) {
-        rawLink = 'https://' + rawLink;
+      if (!url.startsWith('http')) {
+        url = 'https://' + url;
       }
-      localStorage.setItem('vdo_directLink', rawLink);
-      openFrame(rawLink);
+      localStorage.setItem('vdo_link', url);
+      launchVdo(url);
     }
 
-    function startStream() {
-      const rawId = document.getElementById('streamId').value.trim() || 'inviato1';
-      const rawRoom = document.getElementById('roomName').value.trim();
+    function joinManual() {
+      const id = document.getElementById('streamId').value.trim() || 'inviato1';
+      const room = document.getElementById('roomName').value.trim();
+      const quality = document.getElementById('quality').value;
 
-      localStorage.setItem('vdo_streamId', rawId);
-      localStorage.setItem('vdo_roomName', rawRoom);
+      localStorage.setItem('vdo_id', id);
+      localStorage.setItem('vdo_room', room);
 
-      const streamId = encodeURIComponent(rawId);
-      const room = encodeURIComponent(rawRoom);
-      const profile = document.getElementById('quality').value;
-      const micLabel = document.getElementById('micSelect').value;
-      const camVal = document.getElementById('camSelect').value;
-      const proAudio = document.getElementById('proAudio').checked;
-      const startMuted = document.getElementById('startMuted').checked;
+      let url = `https://vdo.ninja/?push=${encodeURIComponent(id)}&${quality}&autostart`;
+      if (room) url += `&room=${encodeURIComponent(room)}`;
 
-      let url = `https://vdo.ninja/?push=${streamId}&${profile}&autostart`;
-      if (room) url += `&room=${room}`;
-      if (micLabel) url += `&audiodevice=${micLabel}`;
-      if (camVal === 'user' || camVal === 'environment') {
-        url += `&facingmode=${camVal}`;
-      } else if (camVal) {
-        url += `&videodevice=${camVal}`;
-      }
-      if (proAudio) url += `&stereo&aec=0&ag=0&dn=0`;
-      if (startMuted) url += `&muted`;
-
-      openFrame(url);
+      launchVdo(url);
     }
 
-    function stopStream() {
+    function leaveStream() {
       document.getElementById('vdoFrame').src = 'about:blank';
-      document.getElementById('stream-container').style.display = 'none';
+      document.getElementById('live-view').style.display = 'none';
       document.getElementById('setup').style.display = 'flex';
     }
   </script>
