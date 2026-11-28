@@ -74,22 +74,15 @@
     button.green { background: #16a34a; border: none; font-weight: 700; cursor: pointer; padding: 13px; }
     button.secondary { background: #334155; border: none; font-size: 0.88rem; padding: 11px; cursor: pointer; font-weight: 600; }
 
-    /* Contenitore Diretta senza sovrapposizioni */
+    /* Contenitore VDO.Ninja a schermo intero con UI nativa */
     #stream-container {
       display: none;
-      flex-direction: column;
+      position: relative;
       width: 100%;
       height: 100dvh;
       background: #000;
       padding-top: env(safe-area-inset-top, 0px);
-    }
-
-    #frame-wrapper {
-      position: relative;
-      flex: 1;
-      width: 100%;
-      min-height: 0;
-      overflow: hidden;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     iframe {
@@ -99,76 +92,22 @@
       display: block;
     }
 
-    /* Barra comandi fissa in basso */
-    #hud {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      background: #0f172a;
-      border-top: 1px solid #1e293b;
-      padding-top: 10px;
-      padding-bottom: calc(env(safe-area-inset-bottom, 10px) + 8px);
-      padding-left: calc(env(safe-area-inset-left, 10px) + 10px);
-      padding-right: calc(env(safe-area-inset-right, 10px) + 10px);
-      flex-shrink: 0;
-      z-index: 20;
-    }
-
-    .hud-btn {
-      flex: 1;
-      min-width: 0;
-      padding: 11px 6px;
-      border-radius: 10px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      border: none;
-      cursor: pointer;
-      background: #1e293b;
-      color: #f8fafc;
-      text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .hud-btn.active-red { background: #dc2626; }
-    .hud-btn.active-blue { background: #2563eb; }
-    .hud-btn.stop { background: #991b1b; }
-
-    /* Pannello Impostazioni Live */
-    #live-settings {
-      display: none;
+    /* Piccolo tasto in alto a sinistra per tornare alla schermata iniziale */
+    #back-btn {
       position: absolute;
-      bottom: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: calc(100% - 24px);
-      max-width: 460px;
-      max-height: calc(100% - 24px);
-      overflow-y: auto;
-      background: rgba(15, 23, 42, 0.97);
-      border: 1px solid #475569;
-      border-radius: 16px;
-      padding: 16px;
-      z-index: 30;
-      flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85);
-    }
-    #live-settings h3 {
-      font-size: 1rem;
+      top: calc(env(safe-area-inset-top, 12px) + 10px);
+      left: calc(env(safe-area-inset-left, 12px) + 10px);
+      width: auto;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       color: #f8fafc;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .hint {
       font-size: 0.78rem;
-      color: #cbd5e1;
-      line-height: 1.35;
-      background: #1e293b;
-      padding: 10px;
-      border-radius: 8px;
+      font-weight: 600;
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      cursor: pointer;
     }
   </style>
 </head>
@@ -184,10 +123,6 @@
       <div>
         <label for="directLink">Incolla Link VDO.Ninja (es. stanza provaprova)</label>
         <input type="url" id="directLink" placeholder="https://vdo.ninja/?room=provaprova..." />
-      </div>
-      <div class="toggle-row">
-        <span>Nascondi menu nativi VDO.Ninja (Clean UI)</span>
-        <input type="checkbox" id="cleanDirectLink" checked />
       </div>
       <button class="green" onclick="startFromLink()">Entra con Link Diretto</button>
     </div>
@@ -247,152 +182,57 @@
   </div>
 
   <div id="stream-container">
-    <div id="frame-wrapper">
-      <iframe id="vdoFrame" allow="camera *; microphone *; autoplay; fullscreen; display-capture; screen-wake-lock;"></iframe>
-
-      <div id="live-settings">
-        <h3>
-          <span>Dispositivi & Output Live</span>
-          <button onclick="toggleSettingsPanel()" style="width:auto; padding:6px 12px; font-size:0.85rem; background:#334155; border:none;">Chiudi</button>
-        </h3>
-
-        <div>
-          <label>Cambio Rapido Fotocamera iPhone</label>
-          <div class="row">
-            <button class="secondary" onclick="setFacingCamera('user')">Frontale</button>
-            <button class="secondary" onclick="setFacingCamera('environment')">Posteriore</button>
-          </div>
-        </div>
-
-        <div>
-          <label for="liveCamSelect">Seleziona Lente Specifica</label>
-          <select id="liveCamSelect" onchange="changeLiveCam()">
-            <option value="">-- Premi Aggiorna Lista --</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="liveMicSelect">Cambia Microfono (Input)</label>
-          <select id="liveMicSelect" onchange="changeLiveMic()">
-            <option value="">-- Premi Aggiorna Lista --</option>
-          </select>
-        </div>
-
-        <div class="row">
-          <button class="secondary" onclick="refreshLiveDevices(true)">Aggiorna Lista Sensori</button>
-          <button class="secondary" onclick="reloadWithNativeUI()">Mostra/Nascondi UI VDO</button>
-        </div>
-
-        <div class="hint">
-          <strong>Uscita Audio (Cuffie / Vivavoce):</strong> Scorri dall'angolo in alto a destra dello schermo iPhone per aprire il Centro di Controllo e tocca l'icona AirPlay accanto al volume.
-        </div>
-      </div>
-    </div>
-
-    <div id="hud">
-      <button id="micBtn" class="hud-btn" onclick="toggleMic()">Mic ON</button>
-      <button class="hud-btn" onclick="switchCamera()">Gira Cam</button>
-      <button id="spkBtn" class="hud-btn" onclick="toggleSpeaker()">Audio ON</button>
-      <button id="gearBtn" class="hud-btn active-blue" onclick="toggleSettingsPanel()">Opzioni</button>
-      <button class="hud-btn stop" onclick="stopStream()">Esci</button>
-    </div>
+    <button id="back-btn" onclick="stopStream()">← Menu</button>
+    <iframe id="vdoFrame" allow="camera *; microphone *; autoplay; fullscreen; display-capture; screen-wake-lock;"></iframe>
   </div>
 
   <script>
-    let micActive = true;
-    let speakerActive = true;
-    let settingsOpen = false;
-    let currentBaseUrl = '';
-    let isCleanMode = true;
-
     window.addEventListener('DOMContentLoaded', () => {
       if (localStorage.getItem('vdo_streamId')) document.getElementById('streamId').value = localStorage.getItem('vdo_streamId');
       if (localStorage.getItem('vdo_roomName')) document.getElementById('roomName').value = localStorage.getItem('vdo_roomName');
       if (localStorage.getItem('vdo_directLink')) document.getElementById('directLink').value = localStorage.getItem('vdo_directLink');
     });
 
-    async function scanAllDevices(requestPermissionFirst) {
-      if (requestPermissionFirst) {
-        const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-        tempStream.getTracks().forEach(t => t.stop());
-      }
-      return await navigator.mediaDevices.enumerateDevices();
-    }
-
     async function loadDevices() {
       try {
-        const devices = await scanAllDevices(true);
-        populateSelects(devices, 'micSelect', 'camSelect', true);
+        const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        tempStream.getTracks().forEach(t => t.stop());
+        const devices = await navigator.mediaDevices.enumerateDevices();
+
+        const micSelect = document.getElementById('micSelect');
+        const camSelect = document.getElementById('camSelect');
+
+        micSelect.innerHTML = '<option value="">Predefinito iPhone / Esterno attivo</option>';
+        camSelect.innerHTML = '<option value="">Predefinita (Frontale)</option><option value="environment">Posteriore Principale</option><option value="user">Frontale (Selfie)</option>';
+
+        let camIndex = 1;
+        let micIndex = 1;
+
+        devices.forEach(device => {
+          if (device.kind === 'audioinput') {
+            const name = device.label || `Microfono ${micIndex++}`;
+            const opt = document.createElement('option');
+            opt.value = encodeURIComponent(name);
+            opt.textContent = name;
+            micSelect.appendChild(opt);
+          }
+          if (device.kind === 'videoinput') {
+            const name = device.label || `Fotocamera ${camIndex++}`;
+            const opt = document.createElement('option');
+            opt.value = encodeURIComponent(name);
+            opt.textContent = name;
+            camSelect.appendChild(opt);
+          }
+        });
       } catch (err) {
         alert('Concedi prima i permessi di fotocamera e microfono in Safari.');
       }
     }
 
-    async function refreshLiveDevices(forcePrompt = false) {
-      try {
-        const devices = await scanAllDevices(forcePrompt);
-        populateSelects(devices, 'liveMicSelect', 'liveCamSelect', false);
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    function populateSelects(devices, micElId, camElId, isSetupScreen) {
-      const micSelect = document.getElementById(micElId);
-      const camSelect = document.getElementById(camElId);
-
-      micSelect.innerHTML = '<option value="">-- Seleziona Microfono --</option>';
-      camSelect.innerHTML = isSetupScreen
-        ? '<option value="">Predefinita (Frontale)</option><option value="environment">Posteriore Principale</option><option value="user">Frontale (Selfie)</option>'
-        : '<option value="">-- Seleziona Lente --</option><option value="user">Fotocamera Frontale</option><option value="environment">Fotocamera Posteriore</option>';
-
-      let camIndex = 1;
-      let micIndex = 1;
-
-      devices.forEach(device => {
-        if (device.kind === 'audioinput') {
-          const name = device.label || `Microfono ${micIndex++}`;
-          const opt = document.createElement('option');
-          opt.value = isSetupScreen ? encodeURIComponent(name) : (device.label || device.deviceId);
-          opt.textContent = name;
-          micSelect.appendChild(opt);
-        }
-        if (device.kind === 'videoinput') {
-          const name = device.label || `Fotocamera ${camIndex++}`;
-          const opt = document.createElement('option');
-          opt.value = isSetupScreen ? encodeURIComponent(name) : (device.label || device.deviceId);
-          opt.textContent = name;
-          camSelect.appendChild(opt);
-        }
-      });
-    }
-
-    function buildCleanUrl(rawUrl, clean) {
-      let cleanUrl = rawUrl.replace(/([&?])cleanoutput(=[^&]*)?/gi, '');
-      cleanUrl = cleanUrl.replace(/\?&/, '?').replace(/&&/, '&');
-      if (clean) {
-        cleanUrl += (cleanUrl.includes('?') ? '&' : '?') + 'cleanoutput';
-      }
-      return cleanUrl;
-    }
-
-    function openFrame(url, clean) {
-      currentBaseUrl = url;
-      isCleanMode = clean;
-      micActive = true;
-      speakerActive = true;
-      settingsOpen = false;
-      document.getElementById('live-settings').style.display = 'none';
-      document.getElementById('micBtn').textContent = 'Mic ON';
-      document.getElementById('micBtn').classList.remove('active-red');
-      document.getElementById('spkBtn').textContent = 'Audio ON';
-      document.getElementById('spkBtn').classList.remove('active-red');
-
-      document.getElementById('vdoFrame').src = buildCleanUrl(url, clean);
+    function openFrame(url) {
+      document.getElementById('vdoFrame').src = url;
       document.getElementById('setup').style.display = 'none';
-      document.getElementById('stream-container').style.display = 'flex';
-      
-      setTimeout(() => refreshLiveDevices(false), 2000);
+      document.getElementById('stream-container').style.display = 'block';
     }
 
     function startFromLink() {
@@ -405,8 +245,7 @@
         rawLink = 'https://' + rawLink;
       }
       localStorage.setItem('vdo_directLink', rawLink);
-      const wantClean = document.getElementById('cleanDirectLink').checked;
-      openFrame(rawLink, wantClean);
+      openFrame(rawLink);
     }
 
     function startStream() {
@@ -435,77 +274,11 @@
       if (proAudio) url += `&stereo&aec=0&ag=0&dn=0`;
       if (startMuted) url += `&muted`;
 
-      openFrame(url, true);
-
-      if (startMuted) {
-        micActive = false;
-        document.getElementById('micBtn').textContent = 'Mic OFF';
-        document.getElementById('micBtn').classList.add('active-red');
-      }
-    }
-
-    function toggleSettingsPanel() {
-      settingsOpen = !settingsOpen;
-      const panel = document.getElementById('live-settings');
-      panel.style.display = settingsOpen ? 'flex' : 'none';
-      if (settingsOpen) refreshLiveDevices(false);
-    }
-
-    function setFacingCamera(mode) {
-      const iframe = document.getElementById('vdoFrame');
-      iframe.contentWindow.postMessage({ action: 'camera', value: mode }, '*');
-    }
-
-    function changeLiveMic() {
-      const val = document.getElementById('liveMicSelect').value;
-      if (!val) return;
-      const iframe = document.getElementById('vdoFrame');
-      iframe.contentWindow.postMessage({ action: 'audiodevice', value: val }, '*');
-    }
-
-    function changeLiveCam() {
-      const val = document.getElementById('liveCamSelect').value;
-      if (!val) return;
-      const iframe = document.getElementById('vdoFrame');
-      if (val === 'user' || val === 'environment') {
-        iframe.contentWindow.postMessage({ action: 'camera', value: val }, '*');
-      } else {
-        iframe.contentWindow.postMessage({ action: 'videodevice', value: val }, '*');
-      }
-    }
-
-    function reloadWithNativeUI() {
-      isCleanMode = !isCleanMode;
-      document.getElementById('vdoFrame').src = buildCleanUrl(currentBaseUrl, isCleanMode);
-      toggleSettingsPanel();
-    }
-
-    function toggleMic() {
-      const iframe = document.getElementById('vdoFrame');
-      micActive = !micActive;
-      iframe.contentWindow.postMessage({ mic: micActive }, '*');
-      const btn = document.getElementById('micBtn');
-      btn.textContent = micActive ? 'Mic ON' : 'Mic OFF';
-      btn.classList.toggle('active-red', !micActive);
-    }
-
-    function switchCamera() {
-      const iframe = document.getElementById('vdoFrame');
-      iframe.contentWindow.postMessage({ action: 'camera', value: 'toggle' }, '*');
-    }
-
-    function toggleSpeaker() {
-      const iframe = document.getElementById('vdoFrame');
-      speakerActive = !speakerActive;
-      iframe.contentWindow.postMessage({ speaker: speakerActive }, '*');
-      const btn = document.getElementById('spkBtn');
-      btn.textContent = speakerActive ? 'Audio ON' : 'Audio OFF';
-      btn.classList.toggle('active-red', !speakerActive);
+      openFrame(url);
     }
 
     function stopStream() {
       document.getElementById('vdoFrame').src = 'about:blank';
-      document.getElementById('live-settings').style.display = 'none';
       document.getElementById('stream-container').style.display = 'none';
       document.getElementById('setup').style.display = 'flex';
     }
