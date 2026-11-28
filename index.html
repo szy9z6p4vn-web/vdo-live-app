@@ -7,49 +7,82 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-512.png" />
-  <title>VDO Live Cam</title>
+  <title>VDO Live Inviato</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { background: #0f172a; color: #f8fafc; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
-    #setup { padding: 24px; display: flex; flex-direction: column; gap: 16px; justify-content: center; height: 100%; max-width: 480px; margin: 0 auto; width: 100%; }
-    h1 { font-size: 1.4rem; margin-bottom: 4px; }
-    label { font-size: 0.85rem; color: #94a3b8; display: block; margin-bottom: 6px; }
-    input, select, button { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 1rem; }
-    button.primary { background: #2563eb; border: none; font-weight: 600; cursor: pointer; margin-top: 8px; }
-    #stream-container { display: none; position: relative; width: 100%; height: 100%; }
+    #setup { padding: 20px; display: flex; flex-direction: column; gap: 12px; justify-content: flex-start; overflow-y: auto; height: 100%; max-width: 500px; margin: 0 auto; width: 100%; }
+    h1 { font-size: 1.3rem; margin-top: 8px; }
+    .sub { color: #94a3b8; font-size: 0.85rem; margin-bottom: 4px; }
+    label { font-size: 0.8rem; color: #94a3b8; display: block; margin-bottom: 4px; font-weight: 600; }
+    input, select, button { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 0.95rem; }
+    .row { display: flex; gap: 10px; }
+    .row > div { flex: 1; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; background: #1e293b; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155; font-size: 0.9rem; }
+    .toggle-row input { width: 20px; height: 20px; }
+    button.primary { background: #2563eb; border: none; font-weight: 700; cursor: pointer; margin-top: 6px; padding: 14px; }
+    button.secondary { background: #334155; border: none; font-size: 0.85rem; padding: 10px; cursor: pointer; }
+    #stream-container { display: none; position: relative; width: 100%; height: 100%; background: #000; }
     iframe { width: 100%; height: 100%; border: 0; }
-    #hud { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; background: rgba(15, 23, 42, 0.85); padding: 10px 16px; border-radius: 999px; backdrop-filter: blur(8px); }
-    .hud-btn { width: auto; padding: 10px 16px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; border: none; cursor: pointer; }
-    .btn-mic { background: #334155; }
-    .btn-mic.muted { background: #dc2626; }
-    .btn-stop { background: #ef4444; }
+    #hud { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; background: rgba(15, 23, 42, 0.9); padding: 10px 14px; border-radius: 20px; backdrop-filter: blur(8px); width: 92%; max-width: 440px; }
+    .hud-btn { width: auto; flex: 1 1 auto; padding: 10px 12px; border-radius: 12px; font-size: 0.82rem; font-weight: 600; border: none; cursor: pointer; background: #334155; color: #fff; text-align: center; }
+    .hud-btn.active-red { background: #dc2626; }
+    .hud-btn.stop { background: #ef4444; }
   </style>
 </head>
 <body>
 
   <div id="setup">
     <div>
-      <h1>Trasmissione Live</h1>
-      <p style="color:#94a3b8; font-size:0.9rem;">Configura i parametri per il collegamento OBS</p>
+      <h1>Regia Mobile Inviato</h1>
+      <p class="sub">Configura audio, camera e parametri VDO.Ninja</p>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="streamId">Stream ID</label>
+        <input type="text" id="streamId" value="inviato1" />
+      </div>
+      <div>
+        <label for="roomName">Stanza Regia</label>
+        <input type="text" id="roomName" value="regiaLive" />
+      </div>
     </div>
 
     <div>
-      <label for="streamId">Stream ID (es. inviato1)</label>
-      <input type="text" id="streamId" value="inviato1" placeholder="Inserisci ID univoco" />
-    </div>
-
-    <div>
-      <label for="roomName">Nome Stanza (opzionale)</label>
-      <input type="text" id="roomName" value="regiaLive" placeholder="Es. regiaLive" />
-    </div>
-
-    <div>
-      <label for="quality">Profilo Video / Banda</label>
-      <select id="quality">
-        <option value="quality=1&videobitrate=2500">1080p Standard (2.5 Mbps)</option>
-        <option value="quality=2&videobitrate=1200">720p Rete Mobile (1.2 Mbps)</option>
-        <option value="quality=2&videobitrate=600">480p Segnale Debole (600 kbps)</option>
+      <label for="micSelect">Microfono (Input Audio)</label>
+      <select id="micSelect">
+        <option value="">Predefinito iPhone / Esterno attivo</option>
       </select>
+    </div>
+
+    <div>
+      <label for="camSelect">Fotocamera di avvio</label>
+      <select id="camSelect">
+        <option value="">Predefinita (Frontale)</option>
+      </select>
+    </div>
+
+    <button class="secondary" onclick="loadDevices()">Aggiorna lista Microfoni e Camere</button>
+
+    <div>
+      <label for="quality">Qualità Video / Banda</label>
+      <select id="quality">
+        <option value="quality=1&videobitrate=2500">1080p Alta (2.5 Mbps)</option>
+        <option value="quality=2&videobitrate=1200" selected>720p Mobile 4G/5G (1.2 Mbps)</option>
+        <option value="quality=2&videobitrate=600">480p Segnale Debole (600 kbps)</option>
+        <option value="novideo">Solo Audio (Collegamento Radio)</option>
+      </select>
+    </div>
+
+    <div class="toggle-row">
+      <span>Audio Pro (Disattiva filtri rumore/eco)</span>
+      <input type="checkbox" id="proAudio" />
+    </div>
+
+    <div class="toggle-row">
+      <span>Silenziato all'avvio</span>
+      <input type="checkbox" id="startMuted" />
     </div>
 
     <button class="primary" onclick="startStream()">Avvia Collegamento</button>
@@ -58,25 +91,87 @@
   <div id="stream-container">
     <iframe id="vdoFrame" allow="camera *; microphone *; autoplay; fullscreen; display-capture; screen-wake-lock;"></iframe>
     <div id="hud">
-      <button id="micBtn" class="hud-btn btn-mic" onclick="toggleMic()">Mic ON</button>
-      <button class="hud-btn btn-stop" onclick="stopStream()">Chiudi</button>
+      <button id="micBtn" class="hud-btn" onclick="toggleMic()">Mic ON</button>
+      <button class="hud-btn" onclick="switchCamera()">Gira Cam</button>
+      <button id="spkBtn" class="hud-btn" onclick="toggleSpeaker()">Ritorno ON</button>
+      <button class="hud-btn stop" onclick="stopStream()">Chiudi</button>
     </div>
   </div>
 
   <script>
     let micActive = true;
+    let speakerActive = true;
+
+    // Carica impostazioni salvate
+    window.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem('vdo_streamId')) document.getElementById('streamId').value = localStorage.getItem('vdo_streamId');
+      if (localStorage.getItem('vdo_roomName')) document.getElementById('roomName').value = localStorage.getItem('vdo_roomName');
+    });
+
+    // Rileva microfoni e fotocamere collegati all'iPhone
+    async function loadDevices() {
+      try {
+        const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        tempStream.getTracks().forEach(t => t.stop());
+
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const micSelect = document.getElementById('micSelect');
+        const camSelect = document.getElementById('camSelect');
+
+        micSelect.innerHTML = '<option value="">Predefinito iPhone</option>';
+        camSelect.innerHTML = '<option value="">Predefinita</option>';
+
+        devices.forEach(device => {
+          if (device.kind === 'audioinput' && device.label) {
+            const opt = document.createElement('option');
+            opt.value = encodeURIComponent(device.label);
+            opt.textContent = device.label;
+            micSelect.appendChild(opt);
+          }
+          if (device.kind === 'videoinput' && device.label) {
+            const opt = document.createElement('option');
+            opt.value = encodeURIComponent(device.label);
+            opt.textContent = device.label;
+            camSelect.appendChild(opt);
+          }
+        });
+      } catch (err) {
+        alert('Concedi prima i permessi di fotocamera e microfono in Safari.');
+      }
+    }
 
     function startStream() {
-      const streamId = encodeURIComponent(document.getElementById('streamId').value.trim() || 'inviato1');
-      const room = encodeURIComponent(document.getElementById('roomName').value.trim());
+      const rawId = document.getElementById('streamId').value.trim() || 'inviato1';
+      const rawRoom = document.getElementById('roomName').value.trim();
+
+      localStorage.setItem('vdo_streamId', rawId);
+      localStorage.setItem('vdo_roomName', rawRoom);
+
+      const streamId = encodeURIComponent(rawId);
+      const room = encodeURIComponent(rawRoom);
       const profile = document.getElementById('quality').value;
+      const micLabel = document.getElementById('micSelect').value;
+      const camLabel = document.getElementById('camSelect').value;
+      const proAudio = document.getElementById('proAudio').checked;
+      const startMuted = document.getElementById('startMuted').checked;
 
-      let url = `https://vdo.ninja/?push=${streamId}&${profile}&stereo&autostart&cleanoutput`;
+      let url = `https://vdo.ninja/?push=${streamId}&${profile}&autostart&cleanoutput`;
       if (room) url += `&room=${room}`;
+      if (micLabel) url += `&audiodevice=${micLabel}`;
+      if (camLabel) url += `&videodevice=${camLabel}`;
+      if (proAudio) url += `&stereo&aec=0&ag=0&dn=0`;
+      if (startMuted) {
+        url += `&muted`;
+        micActive = false;
+        document.getElementById('micBtn').textContent = 'Mic OFF';
+        document.getElementById('micBtn').classList.add('active-red');
+      } else {
+        micActive = true;
+        document.getElementById('micBtn').textContent = 'Mic ON';
+        document.getElementById('micBtn').classList.remove('active-red');
+      }
 
-      const iframe = document.getElementById('vdoFrame');
-      iframe.src = url;
-
+      document.getElementById('vdoFrame').src = url;
       document.getElementById('setup').style.display = 'none';
       document.getElementById('stream-container').style.display = 'block';
     }
@@ -85,10 +180,23 @@
       const iframe = document.getElementById('vdoFrame');
       micActive = !micActive;
       iframe.contentWindow.postMessage({ mic: micActive }, '*');
-      
       const btn = document.getElementById('micBtn');
       btn.textContent = micActive ? 'Mic ON' : 'Mic OFF';
-      btn.classList.toggle('muted', !micActive);
+      btn.classList.toggle('active-red', !micActive);
+    }
+
+    function switchCamera() {
+      const iframe = document.getElementById('vdoFrame');
+      iframe.contentWindow.postMessage({ action: 'camera', value: 'toggle' }, '*');
+    }
+
+    function toggleSpeaker() {
+      const iframe = document.getElementById('vdoFrame');
+      speakerActive = !speakerActive;
+      iframe.contentWindow.postMessage({ speaker: speakerActive }, '*');
+      const btn = document.getElementById('spkBtn');
+      btn.textContent = speakerActive ? 'Ritorno ON' : 'Ritorno OFF';
+      btn.classList.toggle('active-red', !speakerActive);
     }
 
     function stopStream() {
