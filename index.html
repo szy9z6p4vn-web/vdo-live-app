@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <title>VDO Live Cam</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    #setup { padding: 24px; display: flex; flex-direction: column; gap: 16px; justify-content: center; height: 100%; max-width: 480px; margin: 0 auto; width: 100%; }
+    h1 { font-size: 1.4rem; margin-bottom: 4px; }
+    label { font-size: 0.85rem; color: #94a3b8; display: block; margin-bottom: 6px; }
+    input, select, button { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 1rem; }
+    button.primary { background: #2563eb; border: none; font-weight: 600; cursor: pointer; margin-top: 8px; }
+    #stream-container { display: none; position: relative; width: 100%; height: 100%; }
+    iframe { width: 100%; height: 100%; border: 0; }
+    #hud { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; background: rgba(15, 23, 42, 0.85); padding: 10px 16px; border-radius: 999px; backdrop-filter: blur(8px); }
+    .hud-btn { width: auto; padding: 10px 16px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; border: none; cursor: pointer; }
+    .btn-mic { background: #334155; }
+    .btn-mic.muted { background: #dc2626; }
+    .btn-stop { background: #ef4444; }
+  </style>
+</head>
+<body>
+
+  <div id="setup">
+    <div>
+      <h1>Trasmissione Live</h1>
+      <p style="color:#94a3b8; font-size:0.9rem;">Configura i parametri per il collegamento OBS</p>
+    </div>
+
+    <div>
+      <label for="streamId">Stream ID (es. inviato1)</label>
+      <input type="text" id="streamId" value="inviato1" placeholder="Inserisci ID univoco" />
+    </div>
+
+    <div>
+      <label for="roomName">Nome Stanza (opzionale)</label>
+      <input type="text" id="roomName" value="regiaLive" placeholder="Es. regiaLive" />
+    </div>
+
+    <div>
+      <label for="quality">Profilo Video / Banda</label>
+      <select id="quality">
+        <option value="quality=1&videobitrate=2500">1080p Standard (2.5 Mbps)</option>
+        <option value="quality=2&videobitrate=1200">720p Rete Mobile (1.2 Mbps)</option>
+        <option value="quality=2&videobitrate=600">480p Segnale Debole (600 kbps)</option>
+      </select>
+    </div>
+
+    <button class="primary" onclick="startStream()">Avvia Collegamento</button>
+  </div>
+
+  <div id="stream-container">
+    <iframe id="vdoFrame" allow="camera *; microphone *; autoplay; fullscreen; display-capture; screen-wake-lock;"></iframe>
+    <div id="hud">
+      <button id="micBtn" class="hud-btn btn-mic" onclick="toggleMic()">Mic ON</button>
+      <button class="hud-btn btn-stop" onclick="stopStream()">Chiudi</button>
+    </div>
+  </div>
+
+  <script>
+    let micActive = true;
+
+    function startStream() {
+      const streamId = encodeURIComponent(document.getElementById('streamId').value.trim() || 'inviato1');
+      const room = encodeURIComponent(document.getElementById('roomName').value.trim());
+      const profile = document.getElementById('quality').value;
+
+      let url = `https://vdo.ninja/?push=${streamId}&${profile}&stereo&autostart&cleanoutput`;
+      if (room) url += `&room=${room}`;
+
+      const iframe = document.getElementById('vdoFrame');
+      iframe.src = url;
+
+      document.getElementById('setup').style.display = 'none';
+      document.getElementById('stream-container').style.display = 'block';
+    }
+
+    function toggleMic() {
+      const iframe = document.getElementById('vdoFrame');
+      micActive = !micActive;
+      iframe.contentWindow.postMessage({ mic: micActive }, '*');
+      
+      const btn = document.getElementById('micBtn');
+      btn.textContent = micActive ? 'Mic ON' : 'Mic OFF';
+      btn.classList.toggle('muted', !micActive);
+    }
+
+    function stopStream() {
+      document.getElementById('vdoFrame').src = 'about:blank';
+      document.getElementById('stream-container').style.display = 'none';
+      document.getElementById('setup').style.display = 'flex';
+    }
+  </script>
+</body>
+</html>
