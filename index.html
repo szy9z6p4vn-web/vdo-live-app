@@ -292,3 +292,223 @@
     <div id="hud">
       <button id="micBtn" class="hud-btn" onclick="toggleMic()">Mic ON</button>
       <button class="hud-btn" onclick="switchCamera()">Gira Cam</button>
+      <button id="spkBtn" class="hud-btn" onclick="toggleSpeaker()">Audio ON</button>
+      <button id="gearBtn" class="hud-btn active-blue" onclick="toggleSettingsPanel()">Opzioni</button>
+      <button class="hud-btn stop" onclick="stopStream()">Esci</button>
+    </div>
+  </div>
+
+  <script>
+    let micActive = true;
+    let speakerActive = true;
+    let settingsOpen = false;
+    let currentBaseUrl = '';
+    let isCleanMode = true;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem('vdo_streamId')) document.getElementById('streamId').value = localStorage.getItem('vdo_streamId');
+      if (localStorage.getItem('vdo_roomName')) document.getElementById('roomName').value = localStorage.getItem('vdo_roomName');
+      if (localStorage.getItem('vdo_directLink')) document.getElementById('directLink').value = localStorage.getItem('vdo_directLink');
+    });
+
+    async function scanAllDevices(requestPermissionFirst) {
+      if (requestPermissionFirst) {
+        const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        tempStream.getTracks().forEach(t => t.stop());
+      }
+      return await navigator.mediaDevices.enumerateDevices();
+    }
+
+    async function loadDevices() {
+      try {
+        const devices = await scanAllDevices(true);
+        populateSelects(devices, 'micSelect', 'camSelect', true);
+      } catch (err) {
+        alert('Concedi prima i permessi di fotocamera e microfono in Safari.');
+      }
+    }
+
+    async function refreshLiveDevices(forcePrompt = false) {
+      try {
+        const devices = await scanAllDevices(forcePrompt);
+        populateSelects(devices, 'liveMicSelect', 'liveCamSelect', false);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function populateSelects(devices, micElId, camElId, isSetupScreen) {
+      const micSelect = document.getElementById(micElId);
+      const camSelect = document.getElementById(camElId);
+
+      micSelect.innerHTML = '<option value="">-- Seleziona Microfono --</option>';
+      camSelect.innerHTML = isSetupScreen
+        ? '<option value="">Predefinita (Frontale)</option><option value="environment">Posteriore Principale</option><option value="user">Frontale (Selfie)</option>'
+        : '<option value="">-- Seleziona Lente --</option><option value="user">Fotocamera Frontale</option><option value="environment">Fotocamera Posteriore</option>';
+
+      let camIndex = 1;
+      let micIndex = 1;
+
+      devices.forEach(device => {
+        if (device.kind === 'audioinput') {
+          const name = device.label || `Microfono ${micIndex++}`;
+          const opt = document.createElement('option');
+          opt.value = isSetupScreen ? encodeURIComponent(name) : (device.label || device.deviceId);
+          opt.textContent = name;
+          micSelect.appendChild(opt);
+        }
+        if (device.kind === 'videoinput') {
+          const name = device.label || `Fotocamera ${camIndex++}`;
+          const opt = document.createElement('option');
+          opt.value = isSetupScreen ? encodeURIComponent(name) : (device.label || device.deviceId);
+          opt.textContent = name;
+          camSelect.appendChild(opt);
+        }
+      });
+    }
+
+    function buildCleanUrl(rawUrl, clean) {
+      let cleanUrl = rawUrl.replace(/([&?])cleanoutput(=[^&]*)?/gi, '');
+      cleanUrl = cleanUrl.replace(/\?&/, '?').replace(/&&/, '&');
+      if (clean) {
+        cleanUrl += (cleanUrl.includes('?') ? '&' : '?') + 'cleanoutput';
+      }
+      return cleanUrl;
+    }
+
+    function openFrame(url, clean) {
+      currentBaseUrl = url;
+      isCleanMode = clean;
+      micActive = true;
+      speakerActive = true;
+      settingsOpen = false;
+      document.getElementById('live-settings').style.display = 'none';
+      document.getElementById('micBtn').textContent = 'Mic ON';
+      document.getElementById('micBtn').classList.remove('active-red');
+      document.getElementById('spkBtn').textContent = 'Audio ON';
+      document.getElementById('spkBtn').classList.remove('active-red');
+
+      document.getElementById('vdoFrame').src = buildCleanUrl(url, clean);
+      document.getElementById('setup').style.display = 'none';
+      document.getElementById('stream-container').style.display = 'flex';
+      
+      setTimeout(() => refreshLiveDevices(false), 2000);
+    }
+
+    function startFromLink() {
+      let rawLink = document.getElementById('directLink').value.trim();
+      if (!rawLink) {
+        alert('Incolla prima un link VDO.Ninja valido.');
+        return;
+      }
+      if (!rawLink.startsWith('http')) {
+        rawLink = 'https://' + rawLink;
+      }
+      localStorage.setItem('vdo_directLink', rawLink);
+      const wantClean = document.getElementById('cleanDirectLink').checked;
+      openFrame(rawLink, wantClean);
+    }
+
+    function startStream() {
+      const rawId = document.getElementById('streamId').value.trim() || 'inviato1';
+      const rawRoom = document.getElementById('roomName').value.trim();
+
+      localStorage.setItem('vdo_streamId', rawId);
+      localStorage.setItem('vdo_roomName', rawRoom);
+
+      const streamId = encodeURIComponent(rawId);
+      const room = encodeURIComponent(rawRoom);
+      const profile = document.getElementById('quality').value;
+      const micLabel = document.getElementById('micSelect').value;
+      const camVal = document.getElementById('camSelect').value;
+      const proAudio = document.getElementById('proAudio').checked;
+      const startMuted = document.getElementById('startMuted').checked;
+
+      let url = `https://vdo.ninja/?push=${streamId}&${profile}&autostart`;
+      if (room) url += `&room=${room}`;
+      if (micLabel) url += `&audiodevice=${micLabel}`;
+      if (camVal === 'user' || camVal === 'environment') {
+        url += `&facingmode=${camVal}`;
+      } else if (camVal) {
+        url += `&videodevice=${camVal}`;
+      }
+      if (proAudio) url += `&stereo&aec=0&ag=0&dn=0`;
+      if (startMuted) url += `&muted`;
+
+      openFrame(url, true);
+
+      if (startMuted) {
+        micActive = false;
+        document.getElementById('micBtn').textContent = 'Mic OFF';
+        document.getElementById('micBtn').classList.add('active-red');
+      }
+    }
+
+    function toggleSettingsPanel() {
+      settingsOpen = !settingsOpen;
+      const panel = document.getElementById('live-settings');
+      panel.style.display = settingsOpen ? 'flex' : 'none';
+      if (settingsOpen) refreshLiveDevices(false);
+    }
+
+    function setFacingCamera(mode) {
+      const iframe = document.getElementById('vdoFrame');
+      iframe.contentWindow.postMessage({ action: 'camera', value: mode }, '*');
+    }
+
+    function changeLiveMic() {
+      const val = document.getElementById('liveMicSelect').value;
+      if (!val) return;
+      const iframe = document.getElementById('vdoFrame');
+      iframe.contentWindow.postMessage({ action: 'audiodevice', value: val }, '*');
+    }
+
+    function changeLiveCam() {
+      const val = document.getElementById('liveCamSelect').value;
+      if (!val) return;
+      const iframe = document.getElementById('vdoFrame');
+      if (val === 'user' || val === 'environment') {
+        iframe.contentWindow.postMessage({ action: 'camera', value: val }, '*');
+      } else {
+        iframe.contentWindow.postMessage({ action: 'videodevice', value: val }, '*');
+      }
+    }
+
+    function reloadWithNativeUI() {
+      isCleanMode = !isCleanMode;
+      document.getElementById('vdoFrame').src = buildCleanUrl(currentBaseUrl, isCleanMode);
+      toggleSettingsPanel();
+    }
+
+    function toggleMic() {
+      const iframe = document.getElementById('vdoFrame');
+      micActive = !micActive;
+      iframe.contentWindow.postMessage({ mic: micActive }, '*');
+      const btn = document.getElementById('micBtn');
+      btn.textContent = micActive ? 'Mic ON' : 'Mic OFF';
+      btn.classList.toggle('active-red', !micActive);
+    }
+
+    function switchCamera() {
+      const iframe = document.getElementById('vdoFrame');
+      iframe.contentWindow.postMessage({ action: 'camera', value: 'toggle' }, '*');
+    }
+
+    function toggleSpeaker() {
+      const iframe = document.getElementById('vdoFrame');
+      speakerActive = !speakerActive;
+      iframe.contentWindow.postMessage({ speaker: speakerActive }, '*');
+      const btn = document.getElementById('spkBtn');
+      btn.textContent = speakerActive ? 'Audio ON' : 'Audio OFF';
+      btn.classList.toggle('active-red', !speakerActive);
+    }
+
+    function stopStream() {
+      document.getElementById('vdoFrame').src = 'about:blank';
+      document.getElementById('live-settings').style.display = 'none';
+      document.getElementById('stream-container').style.display = 'none';
+      document.getElementById('setup').style.display = 'flex';
+    }
+  </script>
+</body>
+</html>
